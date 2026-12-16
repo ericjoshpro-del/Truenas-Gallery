@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VaultGrid — Spatial Glass Gallery & TrueNAS Files</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg-canvas: #050507;
+      --glass-bg: rgba(28, 28, 32, 0.58);
+      --glass-elevated: rgba(40, 40, 46, 0.72);
+      --glass-sheet: rgba(20, 20, 24, 0.86);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --glass-highlight: rgba(255, 255, 255, 0.06);
+      --text-primary: #F5F5F7;
+      --text-secondary: #A1A1A6;
+      --text-tertiary: #6E6E73;
+      --accent: #0A84FF;
+      --accent-soft: rgba(10, 132, 255, 0.18);
+      --green: #30D158;
+      --amber: #FFD60A;
+      --red: #FF453A;
+      --orb-1: rgba(10, 132, 255, 0.16);
+      --orb-2: rgba(94, 92, 230, 0.14);
+    }
+
+    [data-theme="amoled"] {
+      --bg-canvas: #000000;
+      --glass-bg: rgba(16, 16, 18, 0.76);
+      --glass-elevated: rgba(26, 26, 30, 0.85);
+      --glass-sheet: rgba(10, 10, 12, 0.94);
+      --glass-border: rgba(255, 255, 255, 0.10);
+      --glass-highlight: rgba(255, 255, 255, 0.04);
+      --text-primary: #FFFFFF;
+      --text-secondary: #98989D;
+      --text-tertiary: #636366;
+      --accent: #0A84FF;
+      --accent-soft: rgba(10, 132, 255, 0.2);
+      --green: #30D158;
+      --amber: #FFD60A;
+      --red: #FF453A;
+      --orb-1: rgba(10, 132, 255, 0.06);
+      --orb-2: rgba(48, 209, 88, 0.05);
+    }
+
+    [data-theme="light"] {
+      --bg-canvas: #F2F2F7;
+      --glass-bg: rgba(255, 255, 255, 0.68);
+      --glass-elevated: rgba(255, 255, 255, 0.85);
+      --glass-sheet: rgba(248, 248, 252, 0.92);
+      --glass-border: rgba(0, 0, 0, 0.08);
+      --glass-highlight: rgba(255, 255, 255, 0.7);
+      --text-primary: #1C1C1E;
+      --text-secondary: #636366;
+      --text-tertiary: #8E8E93;
+      --accent: #007AFF;
+      --accent-soft: rgba(0, 122, 255, 0.12);
+      --green: #34C759;
+      --amber: #FF9F0A;
+      --red: #FF3B30;
+      --orb-1: rgba(0, 122, 255, 0.12);
+      --orb-2: rgba(88, 86, 214, 0.10);
+    }
+
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overscroll-behavior-y: none;
+    }
+
+    .apple-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 0 var(--glass-highlight);
+    }
+
+    .apple-glass-elevated {
+      background: var(--glass-elevated);
+      backdrop-filter: blur(36px) saturate(190%);
+      -webkit-backdrop-filter: blur(36px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 var(--glass-highlight);
+    }
+
+    .apple-sheet {
+      background: var(--glass-sheet);
+      backdrop-filter: blur(44px) saturate(200%);
+      -webkit-backdrop-filter: blur(44px) saturate(200%);
+      border-left: 1px solid var(--glass-border);
+    }
+
+    .txt-primary { color: var(--text-primary); }
+    .txt-secondary { color: var(--text-secondary); }
+    .txt-tertiary { color: var(--text-tertiary); }
+    .accent-bg { background-color: var(--accent); color: #fff; }
+    .accent-soft { background-color: var(--accent-soft); color: var(--accent); }
+
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(142, 142, 147, 0.3); border-radius: 999px; }
+
+    input[type="range"] { -webkit-appearance: none; background: transparent; }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px; border-radius: 999px; background: rgba(142, 142, 147, 0.3);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%;
+      background: #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,0.35); margin-top: -6px; cursor: pointer;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col relative overflow-x-hidden selection:bg-blue-500/30">
+
+  <!-- Subtle Ambient Spatial Orbs -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="absolute -top-32 -left-24 w-96 h-96 rounded-full blur-3xl" style="background: var(--orb-1);"></div>
+    <div class="absolute top-1/3 -right-24 w-96 h-96 rounded-full blur-3xl" style="background: var(--orb-2);"></div>
+  </div>
+
+  <!-- Minimal Floating Toast -->
+  <div id="toast-stack" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MINIMAL TOP GLASS BAR                                                 -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 px-3 sm:px-6 pt-3 pb-2">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2.5">
+      
+      <!-- Brand Mark + Live TrueNAS Dot -->
+      <div class="apple-glass px-3 py-2 rounded-full flex items-center gap-2 shrink-0">
+        <span class="w-2 h-2 rounded-full" style="background-color: var(--green);"></span>
+        <span class="font-semibold text-xs tracking-tight">VaultGrid</span>
+      </div>
+
+      <!-- Compact Translucent Search Pill -->
+      <div class="flex-1 max-w-md">
+        <div class="apple-glass rounded-full px-3.5 py-2 flex items-center gap-2 focus-within:ring-2 focus-within:ring-blue-500/40 transition">
+          <i data-lucide="search" class="w-3.5 h-3.5 txt-tertiary shrink-0"></i>
+          <input 
+            type="text" 
+            id="minimal-search" 
+            oninput="handleSearch(this.value)"
+            placeholder="Search" 
+            class="w-full bg-transparent text-xs txt-primary placeholder:opacity-50 focus:outline-none"
+          />
+          <button onclick="clearSearch()" id="search-clear" class="hidden txt-tertiary hover:opacity-80">
+            <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Action Icons: Density Popover, Upload +, Settings Gear -->
+      <div class="flex items-center gap-1.5 shrink-0 relative">
+        <button onclick="toggleDensityPopover()" id="density-btn" class="apple-glass w-9 h-9 rounded-full flex items-center justify-center hover:opacity-85 transition" title="Grid Density">
+          <i data-lucide="grid" class="w-4 h-4"></i>
+        </button>
+
+        <label class="apple-glass w-9 h-9 rounded-full flex items-center justify-center cursor-pointer hover:opacity-85 transition" title="Upload">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <input type="file" multiple accept="image/*,video/*,audio/*,.pdf,.json,.md,.csv,.txt,.xml,.zip" class="hidden" onchange="importLocalFiles(this.files)" />
+        </label>
+
+        <button onclick="openSettingsSheet()" class="apple-glass w-9 h-9 rounded-full flex items-center justify-center hover:opacity-85 transition" title="Settings">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Grid Density Glass Popover -->
+        <div id="density-popover" class="hidden absolute right-0 top-11 w-48 apple-glass-elevated rounded-2xl p-3.5 z-40 space-y-2">
+          <div class="flex justify-between text-[11px] txt-secondary">
+            <span>Grid</span>
+            <span id="grid-col-readout" class="font-mono">4×</span>
+          </div>
+          <input type="range" id="grid-col-slider" min="2" max="6" value="4" oninput="setGridCols(this.value)" class="w-full" />
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN MINIMALIST VIEWPORT                                              -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 pt-2 pb-28">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: GALLERY (EDGE-TO-EDGE VISUAL GRID, MINIMAL TEXT)             -->
+    <!-- =================================================================== -->
+    <section id="tab-gallery" class="space-y-4">
+      
+      <!-- Subtle Minimal Filter Pills -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button onclick="setGalleryFilter('all', this)" class="g-pill accent-bg px-3 py-1 rounded-full text-[11px] font-medium shrink-0">All</button>
+          <button onclick="setGalleryFilter('favorites', this)" class="g-pill apple-glass px-3 py-1 rounded-full text-[11px] txt-secondary shrink-0">Favorites</button>
+          <button onclick="setGalleryFilter('video', this)" class="g-pill apple-glass px-3 py-1 rounded-full text-[11px] txt-secondary shrink-0">Reels</button>
+          <button onclick="setGalleryFilter('receipts', this)" class="g-pill apple-glass px-3 py-1 rounded-full text-[11px] txt-secondary shrink-0">Docs</button>
+          <button onclick="setGalleryFilter('paired', this)" class="g-pill apple-glass px-3 py-1 rounded-full text-[11px] txt-secondary shrink-0">Paired</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <select id="group-mode" onchange="renderGallery()" class="apple-glass px-2.5 py-1 rounded-full text-[11px] txt-secondary focus:outline-none">
+            <option value="day">Day</option>
+            <option value="month">Month</option>
+            <option value="year">Year</option>
+            <option value="folder">Folder</option>
+          </select>
+          <button onclick="toggleBatchSelect()" id="batch-select-btn" class="apple-glass p-1.5 rounded-full txt-secondary hover:txt-primary" title="Select">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Floating Batch Bar (Appears only when selecting) -->
+      <div id="batch-action-bar" class="hidden apple-glass-elevated rounded-full px-4 py-2 flex items-center justify-between gap-2">
+        <span id="batch-count-label" class="text-xs font-medium">0</span>
+        <div class="flex items-center gap-2">
+          <button onclick="openModal('batch-compress-modal')" class="p-1.5 rounded-full apple-glass" title="Compress & Strip EXIF"><i data-lucide="minimize-2" class="w-3.5 h-3.5"></i></button>
+          <button onclick="openModal('ocr-pdf-modal')" class="p-1.5 rounded-full apple-glass" title="Build OCR PDF"><i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i></button>
+          <button onclick="trashSelectedMedia()" class="p-1.5 rounded-full apple-glass text-red-400" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </div>
+      </div>
+
+      <!-- Borderless Photo/Video Timeline Grid -->
+      <div id="gallery-feed" class="space-y-6"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: FILES (APPLE FILES STYLE ICON + NAME + SIZE)                 -->
+    <!-- =================================================================== -->
+    <section id="tab-files" class="hidden space-y-4">
+      
+      <!-- Top Path Pill & Icon Actions -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button onclick="switchMount('truenas', this)" class="m-pill accent-bg px-3 py-1 rounded-full text-[11px] font-medium shrink-0">/tank</button>
+          <button onclick="switchMount('local', this)" class="m-pill apple-glass px-3 py-1 rounded-full text-[11px] txt-secondary shrink-0">Local</button>
+          <button onclick="switchMount('sdcard', this)" class="m-pill apple-glass px-3 py-1 rounded-full text-[11px] txt-secondary shrink-0">SD</button>
+          <button onclick="switchMount('otg', this)" class="m-pill apple-glass px-3 py-1 rounded-full text-[11px] txt-secondary shrink-0">USB</button>
+          <button onclick="switchMount('cloud', this)" class="m-pill apple-glass px-3 py-1 rounded-full text-[11px] txt-secondary shrink-0">Cloud</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="paste-pill" onclick="pasteFile()" class="hidden accent-bg px-2.5 py-1 rounded-full text-[11px] font-medium">Paste</button>
+          <button onclick="toggleSplitView()" class="apple-glass p-1.5 rounded-full txt-secondary" title="Split View"><i data-lucide="columns" class="w-3.5 h-3.5"></i></button>
+          <button onclick="openModal('archive-modal')" class="apple-glass p-1.5 rounded-full txt-secondary" title="Compress Archive"><i data-lucide="archive" class="w-3.5 h-3.5"></i></button>
+          <button onclick="openModal('batch-rename-modal')" class="apple-glass p-1.5 rounded-full txt-secondary" title="Batch Rename"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
+        </div>
+      </div>
+
+      <!-- Category Filter Icons -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button onclick="filterFileCat('all', this)" class="fcat-pill accent-soft px-3 py-1 rounded-full text-[11px] font-medium">All</button>
+        <button onclick="filterFileCat('doc', this)" class="fcat-pill apple-glass px-3 py-1 rounded-full text-[11px] txt-secondary">Docs</button>
+        <button onclick="filterFileCat('audio', this)" class="fcat-pill apple-glass px-3 py-1 rounded-full text-[11px] txt-secondary">Audio</button>
+        <button onclick="filterFileCat('video', this)" class="fcat-pill apple-glass px-3 py-1 rounded-full text-[11px] txt-secondary">Video</button>
+        <button onclick="filterFileCat('archive', this)" class="fcat-pill apple-glass px-3 py-1 rounded-full text-[11px] txt-secondary">Archives</button>
+      </div>
+
+      <!-- Single or Dual-Pane File Cards -->
+      <div id="files-split-grid" class="grid grid-cols-1 gap-3">
+        <div class="apple-glass rounded-3xl overflow-hidden divide-y divide-white/5" id="files-list-primary"></div>
+        <div id="files-pane-secondary" class="hidden apple-glass rounded-3xl overflow-hidden divide-y divide-white/5"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: AI DROP ZONE (BEFORE → AFTER CARDS + 1-TAP UNDO)             -->
+    <!-- =================================================================== -->
+    <section id="tab-ai" class="hidden space-y-4">
+      
+      <!-- Minimal Drop Target -->
+      <div 
+        ondragover="event.preventDefault()"
+        ondrop="handleAiDropEvent(event)"
+        class="apple-glass rounded-3xl p-5 flex flex-col sm:flex-row items-center justify-between gap-3"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl accent-soft flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-sm font-semibold">AI Inbox</div>
+            <div class="text-xs txt-secondary font-mono">/mnt/tank/Inbox</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="simulateAiSort('IMG_4021.jpg', 'Finance/2026-12-14_Amazon_SSD.pdf')" class="apple-glass px-3 py-1.5 rounded-full text-xs font-medium hover:opacity-85 transition">+ Test Receipt</button>
+          <button onclick="simulateAiSort('doc(4).pdf', 'Contracts/2026-12-14_TrueNAS_SLA.pdf')" class="apple-glass px-3 py-1.5 rounded-full text-xs font-medium hover:opacity-85 transition">+ Test PDF</button>
+          <button onclick="openSettingsSection('sec-ai-rules')" class="apple-glass p-2 rounded-full txt-secondary" title="Rules"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i></button>
+        </div>
+      </div>
+
+      <!-- Clean Before → After Feed -->
+      <div id="ai-feed-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: VAULT (GLASS PIN / FACEID KEYPAD + CALCULATOR DISGUISE)      -->
+    <!-- =================================================================== -->
+    <section id="tab-vault" class="hidden flex flex-col items-center justify-center pt-4">
+      
+      <!-- Locked Keypad / Calculator Gate -->
+      <div id="vault-gate" class="w-full max-w-xs apple-glass-elevated rounded-[32px] p-6 space-y-5">
+        <div class="flex items-center justify-between">
+          <i data-lucide="lock" class="w-4 h-4 txt-secondary"></i>
+          <span id="vault-mode-hint" class="text-[11px] font-mono txt-tertiary">1337 • 0000</span>
+          <button onclick="toggleCalcMode()" class="txt-secondary hover:txt-primary" title="Calculator Mode">
+            <i data-lucide="calculator" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- PIN Dots / Calc Screen -->
+        <div id="vault-display" class="text-center font-mono text-2xl tracking-[0.4em] py-2 h-11">••••</div>
+
+        <!-- Numeric Glass Keypad -->
+        <div id="pin-keypad" class="grid grid-cols-3 gap-2.5">
+          <button onclick="tapDigit('1')" class="h-14 rounded-2xl apple-glass text-lg font-medium hover:opacity-80">1</button>
+          <button onclick="tapDigit('2')" class="h-14 rounded-2xl apple-glass text-lg font-medium hover:opacity-80">2</button>
+          <button onclick="tapDigit('3')" class="h-14 rounded-2xl apple-glass text-lg font-medium hover:opacity-80">3</button>
+          <button onclick="tapDigit('4')" class="h-14 rounded-2xl apple-glass text-lg font-medium hover:opacity-80">4</button>
+          <button onclick="tapDigit('5')" class="h-14 rounded-2xl apple-glass text-lg font-medium hover:opacity-80">5</button>
+          <button onclick="tapDigit('6')" class="h-14 rounded-2xl apple-glass text-lg font-medium hover:opacity-80">6</button>
+          <button onclick="tapDigit('7')" class="h-14 rounded-2xl apple-glass text-lg font-medium hover:opacity-80">7</button>
+          <button onclick="tapDigit('8')" class="h-14 rounded-2xl apple-glass text-lg font-medium hover:opacity-80">8</button>
+          <button onclick="tapDigit('9')" class="h-14 rounded-2xl apple-glass text-lg font-medium hover:opacity-80">9</button>
+          <button onclick="openVault(false)" class="h-14 rounded-2xl apple-glass flex items-center justify-center" style="color: var(--accent);"><i data-lucide="scan-face" class="w-5 h-5"></i></button>
+          <button onclick="tapDigit('0')" class="h-14 rounded-2xl apple-glass text-lg font-medium hover:opacity-80">0</button>
+          <button onclick="resetVaultInput()" class="h-14 rounded-2xl apple-glass flex items-center justify-center txt-secondary"><i data-lucide="delete" class="w-4 h-4"></i></button>
+        </div>
+
+        <!-- Calculator Keypad (Hidden until toggled) -->
+        <div id="calc-keypad" class="hidden grid grid-cols-4 gap-2 font-mono text-sm">
+          <button onclick="cTap('7')" class="h-12 rounded-xl apple-glass">7</button>
+          <button onclick="cTap('8')" class="h-12 rounded-xl apple-glass">8</button>
+          <button onclick="cTap('9')" class="h-12 rounded-xl apple-glass">9</button>
+          <button onclick="cTap('/')" class="h-12 rounded-xl accent-soft">÷</button>
+          <button onclick="cTap('4')" class="h-12 rounded-xl apple-glass">4</button>
+          <button onclick="cTap('5')" class="h-12 rounded-xl apple-glass">5</button>
+          <button onclick="cTap('6')" class="h-12 rounded-xl apple-glass">6</button>
+          <button onclick="cTap('*')" class="h-12 rounded-xl accent-soft">×</button>
+          <button onclick="cTap('1')" class="h-12 rounded-xl apple-glass">1</button>
+          <button onclick="cTap('2')" class="h-12 rounded-xl apple-glass">2</button>
+          <button onclick="cTap('3')" class="h-12 rounded-xl apple-glass">3</button>
+          <button onclick="cTap('-')" class="h-12 rounded-xl accent-soft">−</button>
+          <button onclick="cClear()" class="h-12 rounded-xl apple-glass text-red-400">C</button>
+          <button onclick="cTap('0')" class="h-12 rounded-xl apple-glass">0</button>
+          <button onclick="cEval()" class="h-12 rounded-xl accent-bg font-bold">=</button>
+          <button onclick="cTap('+')" class="h-12 rounded-xl accent-soft">+</button>
+        </div>
+      </div>
+
+      <!-- Unlocked Vault Items -->
+      <div id="vault-unlocked" class="hidden w-full max-w-2xl space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <span id="vault-heading" class="text-xs font-medium txt-secondary">AES-256 Vault</span>
+          <button onclick="lockVault()" class="apple-glass px-3 py-1 rounded-full text-xs">Lock</button>
+        </div>
+        <div id="vault-items-container" class="apple-glass rounded-3xl divide-y divide-white/5 overflow-hidden"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FLOATING AUDIO MINI-PILL & PiP DOCK                                   -->
+  <!-- ===================================================================== -->
+  <div id="audio-pill" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-40 apple-glass-elevated rounded-full px-4 py-2 flex items-center gap-3">
+    <i data-lucide="music" class="w-4 h-4" style="color: var(--accent);"></i>
+    <span id="audio-pill-name" class="text-xs font-medium max-w-[160px] truncate">Master.flac</span>
+    <button onclick="toggleAudioState()" id="audio-play-icon" class="w-7 h-7 rounded-full accent-bg flex items-center justify-center"><i data-lucide="pause" class="w-3.5 h-3.5 fill-current"></i></button>
+    <button onclick="document.getElementById('audio-pill').classList.add('hidden')" class="txt-tertiary"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+  </div>
+
+  <div id="pip-pill" class="hidden fixed bottom-20 right-4 z-40 w-48 rounded-2xl overflow-hidden apple-glass-elevated">
+    <div class="aspect-video bg-black/80 flex items-center justify-center relative">
+      <span class="text-[10px] font-mono txt-secondary">PiP</span>
+      <button onclick="document.getElementById('pip-pill').classList.add('hidden')" class="absolute top-1.5 right-1.5 p-1 rounded-full bg-black/60"><i data-lucide="x" class="w-3 h-3"></i></button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- FLOATING FROSTED GLASS CAPSULE DOCK (4 ICON-ONLY TABS)                -->
+  <!-- ===================================================================== -->
+  <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 apple-glass-elevated rounded-full p-1.5 flex items-center gap-1">
+    <button onclick="switchTab('gallery')" id="nav-gallery" class="dock-btn accent-bg px-4 py-2.5 rounded-full flex items-center gap-1.5 transition" title="Gallery">
+      <i data-lucide="images" class="w-4 h-4"></i>
+      <span class="dock-label text-[11px] font-semibold">Gallery</span>
+    </button>
+    <button onclick="switchTab('files')" id="nav-files" class="dock-btn px-3.5 py-2.5 rounded-full txt-secondary hover:txt-primary flex items-center gap-1.5 transition" title="Files">
+      <i data-lucide="folder" class="w-4 h-4"></i>
+      <span class="dock-label hidden text-[11px] font-semibold">Files</span>
+    </button>
+    <button onclick="switchTab('ai')" id="nav-ai" class="dock-btn px-3.5 py-2.5 rounded-full txt-secondary hover:txt-primary flex items-center gap-1.5 transition" title="AI">
+      <i data-lucide="sparkles" class="w-4 h-4"></i>
+      <span class="dock-label hidden text-[11px] font-semibold">AI</span>
+    </button>
+    <button onclick="switchTab('vault')" id="nav-vault" class="dock-btn px-3.5 py-2.5 rounded-full txt-secondary hover:txt-primary flex items-center gap-1.5 transition" title="Vault">
+      <i data-lucide="lock" class="w-4 h-4"></i>
+      <span class="dock-label hidden text-[11px] font-semibold">Vault</span>
+    </button>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- FROSTED-GLASS SETTINGS SHEET (ALL CONTROLS & DETAILED SETTINGS)       -->
+  <!-- ===================================================================== -->
+  <div id="settings-backdrop" onclick="closeSettingsSheet()" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs transition-opacity"></div>
+  <aside id="settings-sheet" class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md apple-sheet translate-x-full transition-transform duration-300 flex flex-col">
+    
+    <!-- Sheet Header -->
+    <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+      <h2 class="font-semibold text-base">Settings</h2>
+      <button onclick="closeSettingsSheet()" class="apple-glass w-8 h-8 rounded-full flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+
+    <!-- Grouped iOS-Style Collapsible Sections -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+
+      <!-- 1. Appearance -->
+      <div class="apple-glass rounded-2xl p-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="sun-moon" class="w-4 h-4" style="color: var(--accent);"></i>
+          <span class="font-medium">Appearance</span>
+        </div>
+        <div class="flex gap-1 apple-glass p-1 rounded-full">
+          <button onclick="setGlassTheme('dark')" id="tbtn-dark" class="t-pill accent-bg px-2.5 py-1 rounded-full text-[11px]">Glass</button>
+          <button onclick="setGlassTheme('amoled')" id="tbtn-amoled" class="t-pill px-2.5 py-1 rounded-full text-[11px] txt-secondary">AMOLED</button>
+          <button onclick="setGlassTheme('light')" id="tbtn-light" class="t-pill px-2.5 py-1 rounded-full text-[11px] txt-secondary">Light</button>
+        </div>
+      </div>
+
+      <!-- 2. TrueNAS & Tailscale -->
+      <details open class="apple-glass rounded-2xl overflow-hidden group">
+        <summary class="p-3.5 font-medium flex items-center justify-between cursor-pointer list-none">
+          <span class="flex items-center gap-2.5"><i data-lucide="server" class="w-4 h-4" style="color: var(--green);"></i> TrueNAS & Tailscale</span>
+          <i data-lucide="chevron-down" class="w-4 h-4 txt-tertiary group-open:rotate-180 transition"></i>
+        </summary>
+        <div class="px-3.5 pb-3.5 pt-1 space-y-2.5 border-t border-white/5">
+          <div class="flex gap-2">
+            <input id="ts-ip-input" value="http://100.88.42.19:8088" class="flex-1 px-3 py-2 rounded-xl apple-glass font-mono text-[11px] focus:outline-none" />
+            <button onclick="showToast('Tailscale endpoint saved')" class="accent-bg px-3 py-2 rounded-xl font-medium">Save</button>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="txt-secondary">Local Wi-Fi HTTP/FTP QR</span>
+            <button onclick="closeSettingsSheet(); openModal('wifi-modal')" class="accent-soft px-3 py-1 rounded-full font-medium">Open QR</button>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="txt-secondary">Mounts: SMB • SFTP • WebDAV • GDrive</span>
+            <span class="font-mono text-[11px]" style="color: var(--green);">4 Active</span>
+          </div>
+        </div>
+      </details>
+
+      <!-- 3. AI Arranger & Rules -->
+      <details id="sec-ai-rules" class="apple-glass rounded-2xl overflow-hidden group">
+        <summary class="p-3.5 font-medium flex items-center justify-between cursor-pointer list-none">
+          <span class="flex items-center gap-2.5"><i data-lucide="sparkles" class="w-4 h-4" style="color: var(--accent);"></i> AI Arranger & Rules</span>
+          <i data-lucide="chevron-down" class="w-4 h-4 txt-tertiary group-open:rotate-180 transition"></i>
+        </summary>
+        <div class="px-3.5 pb-3.5 pt-2 space-y-3 border-t border-white/5">
+          <div>
+            <label class="txt-secondary block mb-1">Naming Template</label>
+            <input value="[YYYY-MM-DD]_[Vendor]_[Category]" class="w-full px-3 py-2 rounded-xl apple-glass font-mono text-[11px]" />
+          </div>
+          <div>
+            <div class="flex justify-between txt-secondary mb-1"><span>Confidence Threshold</span><span id="conf-val" class="font-mono">0.80</span></div>
+            <input type="range" min="50" max="99" value="80" oninput="document.getElementById('conf-val').textContent=(this.value/100).toFixed(2)" class="w-full" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="flex items-center justify-between"><span class="txt-secondary">Watch /mnt/tank/Inbox</span><input type="checkbox" checked /></label>
+            <label class="flex items-center justify-between"><span class="txt-secondary">Watch /WhatsApp Documents</span><input type="checkbox" checked /></label>
+            <label class="flex items-center justify-between"><span class="txt-secondary">Auto-Transcribe Voice Memos (Whisper)</span><input type="checkbox" checked /></label>
+          </div>
+          <form onsubmit="addRuleInSettings(event)" class="flex gap-1.5">
+            <input id="settings-rule-inp" placeholder="Add natural-language sorting rule..." class="flex-1 px-3 py-2 rounded-xl apple-glass text-[11px]" />
+            <button type="submit" class="accent-bg px-3 py-2 rounded-xl font-medium">Add</button>
+          </form>
+          <div id="settings-rules-list" class="space-y-1.5"></div>
+        </div>
+      </details>
+
+      <!-- 4. Storage & Cleaner -->
+      <details class="apple-glass rounded-2xl overflow-hidden group">
+        <summary class="p-3.5 font-medium flex items-center justify-between cursor-pointer list-none">
+          <span class="flex items-center gap-2.5"><i data-lucide="pie-chart" class="w-4 h-4 text-amber-400"></i> Storage & Cleaner</span>
+          <i data-lucide="chevron-down" class="w-4 h-4 txt-tertiary group-open:rotate-180 transition"></i>
+        </summary>
+        <div class="px-3.5 pb-3.5 pt-2 space-y-3 border-t border-white/5">
+          <!-- Compact Sunburst Bar -->
+          <div class="space-y-1">
+            <div class="flex justify-between font-mono text-[11px]"><span>342.8 GB / 931.5 GB ZFS</span><span class="txt-secondary">37%</span></div>
+            <div class="w-full h-2 rounded-full overflow-hidden flex bg-white/10">
+              <div style="width: 22%; background: #0A84FF;"></div>
+              <div style="width: 10%; background: #30D158;"></div>
+              <div style="width: 5%; background: #FF453A;"></div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="txt-secondary">SHA-256 & pHash Duplicates (3.2 GB)</span>
+            <button onclick="showToast('Swept duplicates & burst shots!')" class="accent-soft px-3 py-1 rounded-full font-medium">Clean</button>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="txt-secondary">30-Day Recycle Bin (<span id="trash-counter">2</span> items)</span>
+            <button onclick="restoreTrash()" class="apple-glass px-3 py-1 rounded-full">Restore All</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- 5. Privacy & Security -->
+      <details class="apple-glass rounded-2xl overflow-hidden group">
+        <summary class="p-3.5 font-medium flex items-center justify-between cursor-pointer list-none">
+          <span class="flex items-center gap-2.5"><i data-lucide="shield" class="w-4 h-4 text-purple-400"></i> Privacy & Security</span>
+          <i data-lucide="chevron-down" class="w-4 h-4 txt-tertiary group-open:rotate-180 transition"></i>
+        </summary>
+        <div class="px-3.5 pb-3.5 pt-2 space-y-2.5 border-t border-white/5">
+          <label class="flex items-center justify-between"><span class="txt-secondary">Calculator Disguise Mode</span><input type="checkbox" id="settings-calc-chk" onchange="toggleCalcMode()" /></label>
+          <label class="flex items-center justify-between"><span class="txt-secondary">Auto-Strip GPS & EXIF on Share</span><input type="checkbox" checked /></label>
+          <label class="flex items-center justify-between"><span class="txt-secondary">Hide .nomedia Folders from Gallery</span><input type="checkbox" checked onchange="showToast('.nomedia exclusion updated')" /></label>
+        </div>
+      </details>
+
+      <!-- 6. Workspace, Docs & Power Tools -->
+      <details class="apple-glass rounded-2xl overflow-hidden group">
+        <summary class="p-3.5 font-medium flex items-center justify-between cursor-pointer list-none">
+          <span class="flex items-center gap-2.5"><i data-lucide="briefcase" class="w-4 h-4 text-cyan-400"></i> Workspace & Doc Tools</span>
+          <i data-lucide="chevron-down" class="w-4 h-4 txt-tertiary group-open:rotate-180 transition"></i>
+        </summary>
+        <div class="px-3.5 pb-3.5 pt-2 grid grid-cols-2 gap-2 border-t border-white/5">
+          <button onclick="closeSettingsSheet(); openModal('pdf-sign-modal')" class="apple-glass p-2.5 rounded-xl text-left font-medium">✍️ Sign PDF</button>
+          <button onclick="closeSettingsSheet(); openModal('diff-modal')" class="apple-glass p-2.5 rounded-xl text-left font-medium">🔀 Version Diff</button>
+          <button onclick="closeSettingsSheet(); openModal('ledger-modal')" class="apple-glass p-2.5 rounded-xl text-left font-medium">🧾 GST Ledger</button>
+          <button onclick="closeSettingsSheet(); openModal('briefcase-modal')" class="apple-glass p-2.5 rounded-xl text-left font-medium">📁 Briefcases</button>
+          <button onclick="closeSettingsSheet(); openModal('apk-modal')" class="apple-glass p-2.5 rounded-xl text-left font-medium">📦 APK Backup</button>
+          <button onclick="closeSettingsSheet(); openModal('notes-modal')" class="apple-glass p-2.5 rounded-xl text-left font-medium">🎙️ Voice Notes</button>
+        </div>
+      </details>
+
+    </div>
+  </aside>
+
+  <!-- ===================================================================== -->
+  <!-- LIGHTBOX, STUDIO EDITORS & COMPACT TOOL MODALS                        -->
+  <!-- ===================================================================== -->
+
+  <!-- 1. Floating Glass Lightbox (Gallery & Gesture Video Player) -->
+  <div id="lightbox-modal" class="fixed inset-0 z-50 hidden flex-col bg-black/90 backdrop-blur-2xl">
+    <!-- Top Floating Pill Header -->
+    <div class="px-4 py-3 flex items-center justify-between">
+      <button onclick="closeModal('lightbox-modal')" class="apple-glass w-9 h-9 rounded-full flex items-center justify-center text-white"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+      <span id="lb-title" class="text-xs font-medium text-white/90 truncate max-w-[200px]">Media</span>
+      <button onclick="document.getElementById('lb-exif-sheet').classList.toggle('hidden')" class="apple-glass w-9 h-9 rounded-full flex items-center justify-center text-white"><i data-lucide="info" class="w-4 h-4"></i></button>
+    </div>
+
+    <!-- Center Media Stage -->
+    <div class="flex-1 flex items-center justify-center p-4 relative overflow-hidden">
+      <img id="lb-img" src="" alt="" class="max-h-[70vh] max-w-full rounded-2xl object-contain shadow-2xl" />
+      
+      <!-- Video Stage -->
+      <div id="lb-vid-wrap" class="hidden w-full max-w-xl space-y-3">
+        <div ondblclick="stepVid(10)" class="relative aspect-video rounded-2xl overflow-hidden bg-zinc-950 border border-white/10">
+          <canvas id="vid-canvas" width="640" height="360" class="w-full h-full object-cover"></canvas>
+          <div id="vid-srt" class="absolute bottom-8 inset-x-4 text-center"><span class="px-3 py-1 rounded-full bg-black/75 text-white text-xs">"The anchor holds steady."</span></div>
+          <span class="absolute top-2.5 left-3 px-2 py-0.5 rounded-full bg-black/60 text-white font-mono text-[10px]">☀️ <span id="vb-val">100%</span></span>
+          <span class="absolute top-2.5 right-3 px-2 py-0.5 rounded-full bg-black/60 text-white font-mono text-[10px]">🔊 <span id="vv-val">85%</span></span>
+        </div>
+        <div class="apple-glass rounded-2xl p-3 space-y-2 text-xs text-white">
+          <input type="range" id="v-scrub" min="0" max="100" value="40" oninput="drawVid(this.value)" class="w-full" />
+          <div class="flex items-center justify-between font-mono text-[11px]">
+            <div class="flex gap-1.5">
+              <button onclick="stepVid(-10)" class="px-2 py-1 rounded-lg bg-white/10">-10s</button>
+              <button onclick="stepVid(1)" class="px-2 py-1 rounded-lg bg-white/10">+1f</button>
+              <button onclick="stepVid(10)" class="px-2 py-1 rounded-lg bg-white/10">+10s</button>
+            </div>
+            <div class="flex gap-1.5">
+              <select onchange="showToast(this.value)" class="px-2 py-1 rounded-lg bg-white/10"><option>1.0x</option><option>1.5x</option><option>2.0x</option></select>
+              <button onclick="document.getElementById('vid-srt').classList.toggle('hidden')" class="px-2 py-1 rounded-lg bg-white/10">SRT</button>
+              <button onclick="closeModal('lightbox-modal'); document.getElementById('pip-pill').classList.remove('hidden')" class="px-2 py-1 rounded-lg bg-white/10">PiP</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <input type="range" min="40" max="140" value="100" oninput="document.getElementById('vb-val').textContent=this.value+'%'; document.getElementById('vid-canvas').style.filter='brightness('+this.value+'%)'" />
+            <input type="range" min="0" max="100" value="85" oninput="document.getElementById('vv-val').textContent=this.value+'%'" />
+          </div>
+        </div>
+      </div>
+
+      <!-- OCR Live Text Floating Pill -->
+      <div id="lb-ocr-pill" class="hidden absolute bottom-4 inset-x-4 max-w-md mx-auto apple-glass-elevated rounded-2xl p-3 text-xs text-white flex items-center justify-between gap-2">
+        <span id="lb-ocr-str" class="font-mono truncate"></span>
+        <button onclick="copyOcr()" class="accent-bg px-2.5 py-1 rounded-full text-[11px] shrink-0">Copy</button>
+      </div>
+
+      <!-- EXIF & XMP Popover -->
+      <div id="lb-exif-sheet" class="hidden absolute top-2 right-4 w-72 apple-glass-elevated rounded-2xl p-3.5 text-xs text-white space-y-2">
+        <div class="font-mono text-[11px] txt-secondary" id="lb-exif-meta">RAW • ISO 400 • f/1.8</div>
+        <input id="lb-xmp-inp" value="receipt, FY26, warranty" class="w-full px-2.5 py-1.5 rounded-xl bg-white/10 font-mono text-[11px]" />
+        <div class="flex justify-between items-center pt-1">
+          <span class="font-mono text-[10px] text-emerald-400">📍 11.94° N, 79.80° E</span>
+          <button onclick="saveXmpTags()" class="accent-bg px-2.5 py-1 rounded-full text-[11px]">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Icon-Only Action Dock -->
+    <div class="pb-6 flex justify-center">
+      <div class="apple-glass-elevated rounded-full px-4 py-2 flex items-center gap-4 text-white">
+        <button onclick="toggleCurrentFav()" class="p-2 hover:opacity-75" title="Favorite"><i data-lucide="heart" class="w-4 h-4"></i></button>
+        <button onclick="openEditorStudio()" class="p-2 hover:opacity-75" title="Edit"><i data-lucide="sliders" class="w-4 h-4"></i></button>
+        <button onclick="triggerOCR()" class="p-2 hover:opacity-75" title="Live Text"><i data-lucide="scan-text" class="w-4 h-4"></i></button>
+        <button onclick="showToast('Shared with GPS stripped')" class="p-2 hover:opacity-75" title="Share"><i data-lucide="share" class="w-4 h-4"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Canvas Photo Studio Modal -->
+  <div id="photo-studio-modal" class="fixed inset-0 z-[60] hidden flex-col bg-black/95 backdrop-blur-2xl text-white">
+    <div class="px-4 py-3 flex items-center justify-between">
+      <button onclick="closeModal('photo-studio-modal')" class="apple-glass w-9 h-9 rounded-full flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      <div class="flex gap-1.5 text-xs">
+        <button onclick="cropStudio('1:1')" class="apple-glass px-2.5 py-1 rounded-full">1:1</button>
+        <button onclick="cropStudio('9:16')" class="apple-glass px-2.5 py-1 rounded-full">9:16</button>
+        <button onclick="cropStudio('16:9')" class="apple-glass px-2.5 py-1 rounded-full">16:9</button>
+      </div>
+      <button onclick="saveStudioImage()" class="accent-bg px-3.5 py-1.5 rounded-full text-xs font-medium">Save</button>
+    </div>
+    <div class="flex-1 flex items-center justify-center p-4">
+      <canvas id="studio-canvas" width="480" height="360" class="max-w-full max-h-[55vh] rounded-2xl border border-white/15 cursor-crosshair touch-none"></canvas>
+    </div>
+    <div class="p-4 max-w-md mx-auto w-full space-y-3 text-xs">
+      <div class="grid grid-cols-3 gap-2">
+        <input type="range" id="sb" min="50" max="150" value="100" oninput="renderStudio()" title="Brightness" />
+        <input type="range" id="sc" min="50" max="150" value="100" oninput="renderStudio()" title="Contrast" />
+        <input type="range" id="ss" min="0" max="200" value="100" oninput="renderStudio()" title="Saturation" />
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <button onclick="brushType='doodle'; showToast('Pen')" class="apple-glass px-3 py-1.5 rounded-full">✏️ Pen</button>
+        <button onclick="brushType='mosaic'; showToast('Blur')" class="apple-glass px-3 py-1.5 rounded-full">▒ Blur</button>
+        <input id="stamp-txt" placeholder="Text..." class="flex-1 px-3 py-1.5 rounded-full apple-glass focus:outline-none" />
+        <button onclick="addStamp()" class="accent-bg px-3 py-1.5 rounded-full">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Compact Glass Modals (Video Trim, PDF Sign, Diff, GST Ledger, Briefcases, Wi-Fi QR, Archive, Rename, APK, Notes) -->
+  <div id="video-trim-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="apple-glass-elevated rounded-3xl max-w-sm w-full p-5 space-y-4 text-xs">
+      <div class="flex justify-between items-center"><span class="font-semibold">Video Trim & Export</span><button onclick="closeModal('video-trim-modal')"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <input type="range" min="1" max="20" value="15" class="w-full" />
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="closeModal('video-trim-modal'); showToast('Saved MP4')" class="accent-bg py-2 rounded-full font-medium">MP4</button>
+        <button onclick="closeModal('video-trim-modal'); showToast('Extracted MP3')" class="apple-glass py-2 rounded-full">MP3</button>
+        <button onclick="closeModal('video-trim-modal'); showToast('Saved GIF')" class="apple-glass py-2 rounded-full">GIF</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pdf-sign-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="apple-glass-elevated rounded-3xl max-w-md w-full p-5 space-y-4 text-xs">
+      <div class="flex justify-between items-center"><span class="font-semibold" id="pdf-modal-title">Agreement_v2.pdf</span><button onclick="closeModal('pdf-sign-modal')"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <div class="apple-glass rounded-2xl p-4 font-mono space-y-2">
+        <div>TrueNAS SCALE Hosting SLA • i5-10th Gen</div>
+        <div id="sig-preview" class="hidden pt-2 border-t border-white/10 italic text-sm" style="color: var(--green);">Signed: R. Kumar (Flattened)</div>
+      </div>
+      <div class="flex justify-between">
+        <button onclick="document.getElementById('sig-preview').classList.remove('hidden'); showToast('Signature placed')" class="accent-bg px-4 py-2 rounded-full font-medium">✍️ Sign</button>
+        <button onclick="closeModal('pdf-sign-modal'); showToast('PDF Saved')" class="apple-glass px-4 py-2 rounded-full">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="diff-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="apple-glass-elevated rounded-3xl max-w-md w-full p-5 space-y-3 text-xs font-mono">
+      <div class="flex justify-between items-center font-sans"><span class="font-semibold">Redline Diff</span><button onclick="closeModal('diff-modal')"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <div class="p-2.5 rounded-xl bg-red-500/15 text-red-300 line-through">- Cloud fee $29/mo</div>
+      <div class="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-300">+ Local TrueNAS Ollama ($0/mo)</div>
+    </div>
+  </div>
+
+  <div id="ledger-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="apple-glass-elevated rounded-3xl max-w-md w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center"><span class="font-semibold">GST & Expense Ledger</span><button onclick="closeModal('ledger-modal')"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <div class="divide-y divide-white/10 font-mono">
+        <div class="py-2 flex justify-between"><span>Amazon SSD</span><span>₹14,500</span></div>
+        <div class="py-2 flex justify-between"><span>ACT Fiber</span><span>₹1,180</span></div>
+        <div class="py-2 flex justify-between font-bold" style="color: var(--accent);"><span>Total</span><span>₹15,680</span></div>
+      </div>
+      <button onclick="closeModal('ledger-modal'); showToast('Exported CSV + Receipt ZIP')" class="w-full accent-bg py-2 rounded-full font-medium">Export Bundle</button>
+    </div>
+  </div>
+
+  <div id="briefcase-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="apple-glass-elevated rounded-3xl max-w-md w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center"><span class="font-semibold">Project Briefcases</span><button onclick="closeModal('briefcase-modal')"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <div class="apple-glass p-3 rounded-2xl flex justify-between"><span>Sunday Sermon Reels</span><span class="font-mono txt-secondary">3 files</span></div>
+      <div class="apple-glass p-3 rounded-2xl flex justify-between"><span>TrueNAS Build</span><span class="font-mono txt-secondary">4 files</span></div>
+      <button onclick="closeModal('briefcase-modal'); showToast('Scaffolded new project folders')" class="w-full accent-bg py-2 rounded-full font-medium">+ New Blueprint</button>
+    </div>
+  </div>
+
+  <div id="wifi-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="apple-glass-elevated rounded-3xl max-w-xs w-full p-5 space-y-3 text-center text-xs">
+      <div class="flex justify-between items-center"><span class="font-semibold">Wi-Fi Transfer</span><button onclick="closeModal('wifi-modal')"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <div class="w-28 h-28 mx-auto bg-white p-2 rounded-2xl">
+        <svg viewBox="0 0 100 100" class="w-full h-full fill-black"><rect x="8" y="8" width="24" height="24" fill="none" stroke="black" stroke-width="5"/><rect x="15" y="15" width="10" height="10"/><rect x="68" y="8" width="24" height="24" fill="none" stroke="black" stroke-width="5"/><rect x="75" y="15" width="10" height="10"/><rect x="8" y="68" width="24" height="24" fill="none" stroke="black" stroke-width="5"/><rect x="15" y="75" width="10" height="10"/><rect x="42" y="42" width="20" height="20"/></svg>
+      </div>
+      <div class="font-mono" style="color: var(--accent);">http://192.168.1.42:8090</div>
+    </div>
+  </div>
+
+  <div id="archive-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="apple-glass-elevated rounded-3xl max-w-xs w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center"><span class="font-semibold">Archive</span><button onclick="closeModal('archive-modal')"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <input value="Bundle_2026.7z" class="w-full px-3 py-2 rounded-xl apple-glass font-mono" />
+      <input type="password" placeholder="AES-256 Password" class="w-full px-3 py-2 rounded-xl apple-glass" />
+      <button onclick="closeModal('archive-modal'); showToast('Archive created')" class="w-full accent-bg py-2 rounded-full font-medium">Compress</button>
+    </div>
+  </div>
+
+  <div id="batch-rename-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="apple-glass-elevated rounded-3xl max-w-xs w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center"><span class="font-semibold">Batch Rename</span><button onclick="closeModal('batch-rename-modal')"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <input value="[Date]_[Vendor]_[Category]" class="w-full px-3 py-2 rounded-xl apple-glass font-mono" />
+      <button onclick="closeModal('batch-rename-modal'); showToast('Renamed files')" class="w-full accent-bg py-2 rounded-full font-medium">Apply</button>
+    </div>
+  </div>
+
+  <div id="batch-compress-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="apple-glass-elevated rounded-3xl max-w-xs w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center"><span class="font-semibold">Batch Compress</span><button onclick="closeModal('batch-compress-modal')"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <input type="range" min="40" max="100" value="80" class="w-full" />
+      <button onclick="closeModal('batch-compress-modal'); toggleBatchSelect(); showToast('Compressed & stripped EXIF')" class="w-full accent-bg py-2 rounded-full font-medium">Run</button>
+    </div>
+  </div>
+
+  <div id="ocr-pdf-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="apple-glass-elevated rounded-3xl max-w-xs w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center"><span class="font-semibold">Scan to OCR PDF</span><button onclick="closeModal('ocr-pdf-modal')"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <button onclick="closeModal('ocr-pdf-modal'); toggleBatchSelect(); showToast('Compiled searchable PDF')" class="w-full accent-bg py-2 rounded-full font-medium">Compile PDF</button>
+    </div>
+  </div>
+
+  <div id="apk-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="apple-glass-elevated rounded-3xl max-w-xs w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center"><span class="font-semibold">APK Manager</span><button onclick="closeModal('apk-modal')"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <div class="flex justify-between items-center py-1"><span>Tailscale VPN (64 MB)</span><button onclick="showToast('Backed up APK')" class="accent-soft px-2.5 py-1 rounded-full">Backup</button></div>
+      <div class="flex justify-between items-center py-1"><span>VLC 4K (115 MB)</span><button onclick="showToast('Backed up APK')" class="accent-soft px-2.5 py-1 rounded-full">Backup</button></div>
+    </div>
+  </div>
+
+  <div id="notes-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="apple-glass-elevated rounded-3xl max-w-sm w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center"><span class="font-semibold">Notes & Whisper</span><button onclick="closeModal('notes-modal')"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <textarea id="quick-md-box" rows="4" class="w-full p-3 rounded-2xl apple-glass font-mono focus:outline-none"># Deployment Checklist
+- Wake-on-LAN enabled
+- Tailscale IP verified</textarea>
+      <div class="flex justify-between">
+        <button onclick="document.getElementById('quick-md-box').value+='\n- [Whisper]: Transcribed memo.'; showToast('Transcribed')" class="apple-glass px-3 py-1.5 rounded-full">🎙️ Dictate</button>
+        <button onclick="closeModal('notes-modal'); showToast('Saved .md')" class="accent-bg px-3.5 py-1.5 rounded-full">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT ENGINE                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    function makeThumb(c1, c2, label) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
+        <rect width="500" height="500" fill="url(#g)"/>
+        <circle cx="380" cy="110" r="80" fill="rgba(255,255,255,0.09)"/>
+        <path d="M0 370 Q160 280 310 350 T500 310 L500 500 L0 500 Z" fill="rgba(0,0,0,0.35)"/>
+        <text x="24" y="460" fill="rgba(255,255,255,0.85)" font-family="sans-serif" font-weight="600" font-size="18">${label}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    const app = {
+      tab: 'gallery',
+      filter: 'all',
+      batch: false,
+      selected: new Set(),
+      currentId: null,
+      mount: 'truenas',
+      fileCat: 'all',
+      split: false,
+      clip: null,
+      pin: '',
+      calc: '',
+      calcMode: false,
+      trashCount: 2,
+      media: [
+        { id: '1', title: 'Reel_01_Faith.mp4', type: 'video', fmt: '4K', day: 'Today', month: 'Dec 2026', year: '2026', folder: 'Reels', fav: true, cat: 'video', paired: true, stack: 3, ocr: 'WALKING IN UNSHAKABLE FAITH', thumb: makeThumb('#0A84FF', '#1C1C1E', '4K Reel • 0:20') },
+        { id: '2', title: 'Samsung_SSD_Warranty.heic', type: 'image', fmt: 'HEIC', day: 'Today', month: 'Dec 2026', year: '2026', folder: 'Docs', fav: false, cat: 'receipts', paired: true, stack: 0, ocr: 'SN: S680NX0T94812B • ₹14,500', thumb: makeThumb('#30D158', '#0D2818', 'NVMe Warranty') },
+        { id: '3', title: 'Promenade_Sunrise.DNG', type: 'image', fmt: 'RAW', day: 'Yesterday', month: 'Dec 2026', year: '2026', folder: 'Camera', fav: true, cat: 'all', paired: true, stack: 0, ocr: '', thumb: makeThumb('#FF9F0A', '#2C1A05', 'Sunrise RAW') },
+        { id: '4', title: 'TrueNAS_Whiteboard.png', type: 'image', fmt: 'PNG', day: 'Yesterday', month: 'Dec 2026', year: '2026', folder: 'Work', fav: false, cat: 'receipts', paired: false, stack: 2, ocr: 'i5 -> TrueNAS -> Ollama + Whisper', thumb: makeThumb('#5E5CE6', '#19183B', 'Architecture') },
+        { id: '5', title: 'Amazon_Invoice_8841.avif', type: 'image', fmt: 'AVIF', day: 'Dec 12', month: 'Dec 2026', year: '2026', folder: 'Docs', fav: true, cat: 'receipts', paired: false, stack: 0, ocr: 'GSTIN 33AABCA8056E1Z2 • ₹14,500', thumb: makeThumb('#32ADE6', '#0A2533', 'Invoice #8841') },
+        { id: '6', title: 'Studio_Portrait.webp', type: 'image', fmt: 'WebP', day: 'Nov 28', month: 'Nov 2026', year: '2026', folder: 'Camera', fav: false, cat: 'all', paired: false, stack: 0, ocr: '', thumb: makeThumb('#BF5AF2', '#261233', 'Studio') }
+      ],
+      mounts: {
+        truenas: [
+          { name: 'Reel_01_Faith.mp4', type: 'video', size: '48 MB' },
+          { name: 'Worship_Master.flac', type: 'audio', size: '42 MB' },
+          { name: '2026-12-14_Amazon_SSD.pdf', type: 'doc', size: '1.4 MB' },
+          { name: 'Backup_2026.7z', type: 'archive', size: '128 MB' }
+        ],
+        local: [
+          { name: 'Sermon_Notes.md', type: 'doc', size: '6 KB' },
+          { name: 'Voice_Memo_04.wav', type: 'audio', size: '18 MB' }
+        ],
+        sdcard: [{ name: 'Promenade_Sunrise.DNG', type: 'video', size: '32 MB' }],
+        otg: [{ name: 'Sunday_Stream_3Hr.mp4', type: 'video', size: '4.8 GB' }],
+        cloud: [{ name: '2027_Schedule.csv', type: 'doc', size: '18 KB' }]
+      },
+      aiFeed: [
+        { old: 'IMG_4021.jpg', next: 'Finance/2026-12-14_Amazon_SSD.pdf' },
+        { old: 'doc(4).pdf', next: 'Contracts/2026-12-14_TrueNAS_SLA.pdf' },
+        { old: 'Screenshot_2104.png', next: 'Dev/2026-12-14_Tailscale_Config.png' }
+      ],
+      rules: [
+        'Move food & hardware invoices to Finance/2026',
+        'Route code screenshots to Dev/References'
+      ]
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      renderGallery();
+      renderFiles();
+      renderAiFeed();
+      renderSettingsRules();
+      initStudioCanvas();
+    });
+
+    // --- Navigation ---
+    function switchTab(t) {
+      app.tab = t;
+      ['gallery', 'files', 'ai', 'vault'].forEach(k => {
+        document.getElementById(`tab-${k}`).classList.add('hidden');
+        const btn = document.getElementById(`nav-${k}`);
+        btn.classList.remove('accent-bg', 'px-4');
+        btn.classList.add('txt-secondary', 'px-3.5');
+        btn.querySelector('.dock-label').classList.add('hidden');
+      });
+      document.getElementById(`tab-${t}`).classList.remove('hidden');
+      const active = document.getElementById(`nav-${t}`);
+      active.classList.remove('txt-secondary', 'px-3.5');
+      active.classList.add('accent-bg', 'px-4');
+      active.querySelector('.dock-label').classList.remove('hidden');
+    }
+
+    // --- Settings Drawer ---
+    function openSettingsSheet() {
+      document.getElementById('settings-backdrop').classList.remove('hidden');
+      document.getElementById('settings-sheet').classList.remove('translate-x-full');
+      lucide.createIcons();
+    }
+    function closeSettingsSheet() {
+      document.getElementById('settings-backdrop').classList.add('hidden');
+      document.getElementById('settings-sheet').classList.add('translate-x-full');
+    }
+    function openSettingsSection(secId) {
+      openSettingsSheet();
+      const el = document.getElementById(secId);
+      if (el) el.open = true;
+    }
+
+    function setGlassTheme(th) {
+      document.documentElement.setAttribute('data-theme', th);
+      ['dark', 'amoled', 'light'].forEach(k => {
+        const b = document.getElementById(`tbtn-${k}`);
+        if (k === th) { b.classList.add('accent-bg'); b.classList.remove('txt-secondary'); }
+        else { b.classList.remove('accent-bg'); b.classList.add('txt-secondary'); }
+      });
+    }
+
+    // --- Search & Density Popover ---
+    function handleSearch(val) {
+      document.getElementById('search-clear').classList.toggle('hidden', !val);
+      if (app.tab !== 'gallery') switchTab('gallery');
+      renderGallery();
+    }
+    function clearSearch() {
+      document.getElementById('minimal-search').value = '';
+      handleSearch('');
+    }
+    function toggleDensityPopover() {
+      document.getElementById('density-popover').classList.toggle('hidden');
+    }
+    function setGridCols(v) {
+      document.getElementById('grid-col-readout').textContent = v + '×';
+      renderGallery();
+    }
+
+    // --- Modal Helpers ---
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 1. GALLERY RENDERING
+    // =========================================================================
+    function setGalleryFilter(f, btn) {
+      app.filter = f;
+      document.querySelectorAll('.g-pill').forEach(p => { p.classList.remove('accent-bg'); p.classList.add('apple-glass', 'txt-secondary'); });
+      btn.classList.remove('apple-glass', 'txt-secondary'); btn.classList.add('accent-bg');
+      renderGallery();
+    }
+
+    function toggleBatchSelect() {
+      app.batch = !app.batch;
+      app.selected.clear();
+      document.getElementById('batch-action-bar').classList.toggle('hidden', !app.batch);
+      document.getElementById('batch-count-label').textContent = '0';
+      renderGallery();
+    }
+
+    function renderGallery() {
+      const feed = document.getElementById('gallery-feed');
+      const q = (document.getElementById('minimal-search').value || '').toLowerCase().trim();
+      const grp = document.getElementById('group-mode').value;
+      const cols = Number(document.getElementById('grid-col-slider').value);
+
+      const items = app.media.filter(m => {
+        if (app.filter === 'favorites' && !m.fav) return false;
+        if (app.filter === 'paired' && !m.paired) return false;
+        if (['video', 'receipts'].includes(app.filter) && m.cat !== app.filter) return false;
+        if (q) return `${m.title} ${m.fmt} ${m.ocr} ${m.folder}`.toLowerCase().includes(q);
+        return true;
+      });
+
+      const groups = {};
+      items.forEach(m => {
+        const k = m[grp] || m.day;
+        if (!groups[k]) groups[k] = [];
+        groups[k].push(m);
+      });
+
+      const colMap = {
+        2: 'grid-cols-2',
+        3: 'grid-cols-3',
+        4: 'grid-cols-2 sm:grid-cols-4',
+        5: 'grid-cols-3 sm:grid-cols-5',
+        6: 'grid-cols-3 sm:grid-cols-6'
+      };
+
+      feed.innerHTML = Object.entries(groups).map(([title, list]) => `
+        <div class="space-y-2">
+          <div class="text-xs font-semibold txt-secondary px-1">${title}</div>
+          <div class="grid ${colMap[cols]} gap-2">
+            ${list.map(m => {
+              const sel = app.selected.has(m.id);
+              return `
+                <div onclick="tapMedia('${m.id}')" class="group relative aspect-square rounded-2xl overflow-hidden bg-zinc-900 ${sel ? 'ring-2 ring-blue-500' : ''} cursor-pointer">
+                  <img src="${m.thumb}" alt="" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                  
+                  <!-- Minimal Corner Icons Only -->
+                  ${m.type === 'video' ? `<span class="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[10px] font-mono text-white flex items-center gap-1"><i data-lucide="play" class="w-2.5 h-2.5 fill-current"></i>0:20</span>` : ''}
+                  ${m.stack ? `<span class="absolute top-2 left-2 p-1 rounded-md bg-black/55 backdrop-blur-md text-white"><i data-lucide="layers" class="w-3 h-3"></i></span>` : ''}
+                  ${m.paired ? `<span class="absolute bottom-2 right-2 p-1 rounded-md bg-black/55 backdrop-blur-md text-cyan-300"><i data-lucide="link-2" class="w-3 h-3"></i></span>` : ''}
+                  ${m.fav ? `<span class="absolute top-2 right-2 text-rose-500 drop-shadow"><i data-lucide="heart" class="w-3.5 h-3.5 fill-current"></i></span>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function tapMedia(id) {
+      if (app.batch) {
+        if (app.selected.has(id)) app.selected.delete(id);
+        else app.selected.add(id);
+        document.getElementById('batch-count-label').textContent = app.selected.size;
+        renderGallery();
+        return;
+      }
+      const m = app.media.find(x => x.id === id);
+      if (!m) return;
+      app.currentId = id;
+      document.getElementById('lb-title').textContent = m.title;
+      document.getElementById('lb-exif-meta').textContent = `${m.fmt} • ${m.folder}`;
+      document.getElementById('lb-ocr-pill').classList.add('hidden');
+      document.getElementById('lb-exif-sheet').classList.add('hidden');
+
+      if (m.type === 'video') {
+        document.getElementById('lb-img').classList.add('hidden');
+        document.getElementById('lb-vid-wrap').classList.remove('hidden');
+        drawVid(40);
+      } else {
+        document.getElementById('lb-vid-wrap').classList.add('hidden');
+        document.getElementById('lb-img').classList.remove('hidden');
+        document.getElementById('lb-img').src = m.thumb;
+      }
+      openModal('lightbox-modal');
+    }
+
+    function toggleCurrentFav() {
+      const m = app.media.find(x => x.id === app.currentId);
+      if (m) { m.fav = !m.fav; renderGallery(); showToast(m.fav ? 'Favorited' : 'Unfavorited'); }
+    }
+
+    function triggerOCR() {
+      const m = app.media.find(x => x.id === app.currentId);
+      document.getElementById('lb-ocr-str').textContent = m?.ocr || 'No text detected';
+      document.getElementById('lb-ocr-pill').classList.remove('hidden');
+    }
+
+    function copyOcr() {
+      const ta = document.createElement('textarea');
+      ta.value = document.getElementById('lb-ocr-str').textContent;
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      showToast('Copied');
+    }
+
+    function saveXmpTags() {
+      document.getElementById('lb-exif-sheet').classList.add('hidden');
+      showToast('XMP Saved');
+    }
+
+    function importLocalFiles(files) {
+      if (!files || !files.length) return;
+      Array.from(files).forEach(f => {
+        const isVid = f.type.startsWith('video');
+        app.media.unshift({
+          id: 'u-' + Date.now() + Math.random(),
+          title: f.name, type: isVid ? 'video' : 'image', fmt: 'NEW',
+          day: 'Today', month: 'Dec 2026', year: '2026', folder: 'Uploads',
+          fav: false, cat: isVid ? 'video' : 'all', paired: false, stack: 0, ocr: '',
+          thumb: isVid ? makeThumb('#0A84FF', '#000', f.name) : URL.createObjectURL(f)
+        });
+      });
+      renderGallery();
+      showToast(`Added ${files.length}`);
+    }
+
+    function trashSelectedMedia() {
+      app.selected.forEach(id => {
+        const i = app.media.findIndex(x => x.id === id);
+        if (i > -1) { app.media.splice(i, 1); app.trashCount++; }
+      });
+      document.getElementById('trash-counter').textContent = app.trashCount;
+      toggleBatchSelect();
+      renderGallery();
+      showToast('Moved to Trash');
+    }
+
+    // Video & Photo Studio
+    function drawVid(v) {
+      const c = document.getElementById('vid-canvas');
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#09090B'; ctx.fillRect(0, 0, 640, 360);
+      ctx.fillStyle = '#0A84FF'; ctx.fillRect(40, 178, (v / 100) * 560, 4);
+    }
+    function stepVid(d) {
+      const s = document.getElementById('v-scrub');
+      s.value = Math.max(0, Math.min(100, Number(s.value) + d));
+      drawVid(s.value);
+    }
+
+    let brushType = 'doodle';
+    function openEditorStudio() {
+      const m = app.media.find(x => x.id === app.currentId);
+      if (m && m.type === 'video') { openModal('video-trim-modal'); return; }
+      openModal('photo-studio-modal');
+      renderStudio();
+    }
+    function cropStudio(r) {
+      const c = document.getElementById('studio-canvas');
+      if (r === '1:1') { c.width = 360; c.height = 360; }
+      else if (r === '9:16') { c.width = 240; c.height = 420; }
+      else { c.width = 480; c.height = 270; }
+      renderStudio();
+    }
+    function renderStudio() {
+      const c = document.getElementById('studio-canvas');
+      const ctx = c.getContext('2d');
+      ctx.filter = `brightness(${document.getElementById('sb').value}%) contrast(${document.getElementById('sc').value}%) saturate(${document.getElementById('ss').value}%)`;
+      const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+      g.addColorStop(0, '#0A84FF'); g.addColorStop(1, '#1C1C1E');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.filter = 'none';
+    }
+    function initStudioCanvas() {
+      const c = document.getElementById('studio-canvas');
+      const ctx = c.getContext('2d');
+      let down = false;
+      const pos = e => {
+        const r = c.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: (cx - r.left) * (c.width / r.width), y: (cy - r.top) * (c.height / r.height) };
+      };
+      c.addEventListener('mousedown', () => down = true);
+      window.addEventListener('mouseup', () => { down = false; ctx.beginPath(); });
+      c.addEventListener('mousemove', e => {
+        if (!down) return;
+        const p = pos(e);
+        if (brushType === 'doodle') { ctx.strokeStyle = '#FFD60A'; ctx.lineWidth = 4; ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+        else { ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(p.x - 14, p.y - 14, 28, 28); }
+      });
+    }
+    function addStamp() {
+      const v = document.getElementById('stamp-txt').value.trim();
+      if (!v) return;
+      const c = document.getElementById('studio-canvas');
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.font = '600 20px sans-serif';
+      ctx.fillText(v, 24, c.height - 24);
+      document.getElementById('stamp-txt').value = '';
+    }
+    function saveStudioImage() {
+      const url = document.getElementById('studio-canvas').toDataURL('image/png');
+      app.media.unshift({ id: 'e-' + Date.now(), title: 'Edited.png', type: 'image', fmt: 'PNG', day: 'Today', month: 'Dec 2026', year: '2026', folder: 'Edits', fav: true, cat: 'all', paired: false, stack: 0, ocr: '', thumb: url });
+      closeModal('photo-studio-modal'); closeModal('lightbox-modal');
+      renderGallery();
+      showToast('Saved');
+    }
+
+    // =========================================================================
+    // 2. FILES VIEW
+    // =========================================================================
+    function switchMount(m, btn) {
+      app.mount = m;
+      document.querySelectorAll('.m-pill').forEach(p => { p.classList.remove('accent-bg'); p.classList.add('apple-glass', 'txt-secondary'); });
+      btn.classList.remove('apple-glass', 'txt-secondary'); btn.classList.add('accent-bg');
+      renderFiles();
+    }
+    function filterFileCat(cat, btn) {
+      app.fileCat = cat;
+      document.querySelectorAll('.fcat-pill').forEach(p => { p.classList.remove('accent-soft'); p.classList.add('apple-glass', 'txt-secondary'); });
+      btn.classList.remove('apple-glass', 'txt-secondary'); btn.classList.add('accent-soft');
+      renderFiles();
+    }
+    function toggleSplitView() {
+      app.split = !app.split;
+      document.getElementById('files-split-grid').classList.toggle('sm:grid-cols-2', app.split);
+      document.getElementById('files-pane-secondary').classList.toggle('hidden', !app.split);
+      renderFiles();
+    }
+    function renderFiles() {
+      const list = (app.mounts[app.mount] || []).filter(f => app.fileCat === 'all' || f.type === app.fileCat);
+      const iconMap = { video: 'film', audio: 'music', doc: 'file-text', archive: 'archive' };
+      document.getElementById('files-list-primary').innerHTML = list.map((f, i) => `
+        <div onclick="openFileItem(${i})" class="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-white/5 cursor-pointer transition">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl accent-soft flex items-center justify-center shrink-0">
+              <i data-lucide="${iconMap[f.type] || 'file'}" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-medium truncate">${f.name}</div>
+              <div class="text-[11px] font-mono txt-tertiary">${f.size}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+            <button onclick="copyFileItem(${i})" class="p-2 txt-tertiary hover:txt-primary"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+            <button onclick="deleteFileItem(${i})" class="p-2 txt-tertiary hover:text-red-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('files-pane-secondary').innerHTML = app.mounts.local.map(f => `
+        <div class="px-4 py-3.5 flex items-center justify-between text-xs">
+          <span class="truncate">${f.name}</span>
+          <span class="font-mono txt-tertiary">${f.size}</span>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+    function openFileItem(i) {
+      const f = app.mounts[app.mount][i];
+      if (!f) return;
+      if (f.type === 'audio') {
+        document.getElementById('audio-pill-name').textContent = f.name;
+        document.getElementById('audio-pill').classList.remove('hidden');
+      } else if (f.type === 'doc') {
+        document.getElementById('pdf-modal-title').textContent = f.name;
+        openModal('pdf-sign-modal');
+      } else if (f.type === 'archive') {
+        showToast('Extracted');
+      } else {
+        tapMedia('1');
+      }
+    }
+    function copyFileItem(i) {
+      app.clip = { ...app.mounts[app.mount][i] };
+      document.getElementById('paste-pill').classList.remove('hidden');
+      showToast('Copied');
+    }
+    function pasteFile() {
+      if (!app.clip) return;
+      app.mounts[app.mount].unshift({ ...app.clip });
+      renderFiles();
+      showToast('Pasted');
+    }
+    function deleteFileItem(i) {
+      app.mounts[app.mount].splice(i, 1);
+      app.trashCount++;
+      document.getElementById('trash-counter').textContent = app.trashCount;
+      renderFiles();
+      showToast('Trashed');
+    }
+    function toggleAudioState() {
+      const btn = document.getElementById('audio-play-icon');
+      const paused = btn.innerHTML.includes('play');
+      btn.innerHTML = paused ? '<i data-lucide="pause" class="w-3.5 h-3.5 fill-current"></i>' : '<i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5"></i>';
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 3. AI DROP ZONE & SETTINGS RULES
+    // =========================================================================
+    function handleAiDropEvent(e) {
+      e.preventDefault();
+      const f = e.dataTransfer?.files?.[0];
+      if (f) simulateAiSort(f.name, `AutoSorted/2026-12-14_${f.name}`);
+    }
+    function simulateAiSort(oldName, newPath) {
+      app.aiFeed.unshift({ old: oldName, next: newPath });
+      renderAiFeed();
+      showToast('Auto-Filed');
+    }
+    function renderAiFeed() {
+      document.getElementById('ai-feed-list').innerHTML = app.aiFeed.map((item, idx) => `
+        <div class="apple-glass rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+          <div class="min-w-0 font-mono text-xs">
+            <div class="txt-tertiary text-[11px] truncate">${item.old}</div>
+            <div class="font-medium truncate" style="color: var(--accent);">→ ${item.next}</div>
+          </div>
+          <button onclick="undoAiItem(${idx})" class="apple-glass p-2 rounded-full txt-secondary hover:txt-primary shrink-0" title="Undo">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+    function undoAiItem(idx) {
+      app.aiFeed.splice(idx, 1);
+      renderAiFeed();
+      showToast('Reverted');
+    }
+    function addRuleInSettings(e) {
+      e.preventDefault();
+      const inp = document.getElementById('settings-rule-inp');
+      if (!inp.value.trim()) return;
+      app.rules.unshift(inp.value.trim());
+      inp.value = '';
+      renderSettingsRules();
+      showToast('Rule Added');
+    }
+    function renderSettingsRules() {
+      document.getElementById('settings-rules-list').innerHTML = app.rules.map(r => `
+        <div class="px-3 py-2 rounded-xl apple-glass text-[11px] txt-secondary">${r}</div>
+      `).join('');
+    }
+    function restoreTrash() {
+      app.trashCount = 0;
+      document.getElementById('trash-counter').textContent = '0';
+      showToast('Restored');
+    }
+
+    // =========================================================================
+    // 4. VAULT (PIN / FACEID + CALCULATOR DISGUISE)
+    // =========================================================================
+    function toggleCalcMode() {
+      app.calcMode = !app.calcMode;
+      document.getElementById('pin-keypad').classList.toggle('hidden', app.calcMode);
+      document.getElementById('calc-keypad').classList.toggle('hidden', !app.calcMode);
+      document.getElementById('vault-display').textContent = app.calcMode ? '0' : '••••';
+      document.getElementById('vault-display').classList.toggle('tracking-[0.4em]', !app.calcMode);
+    }
+    function tapDigit(d) {
+      if (app.pin.length >= 4) return;
+      app.pin += d;
+      document.getElementById('vault-display').textContent = '●'.repeat(app.pin.length) + '•'.repeat(4 - app.pin.length);
+      if (app.pin.length === 4) {
+        if (app.pin === '1337') openVault(false);
+        else if (app.pin === '0000') openVault(true);
+        else { showToast('Invalid PIN'); resetVaultInput(); }
+      }
+    }
+    function resetVaultInput() {
+      app.pin = '';
+      document.getElementById('vault-display').textContent = '••••';
+    }
+    function cTap(ch) { app.calc += ch; document.getElementById('vault-display').textContent = app.calc; }
+    function cClear() { app.calc = ''; document.getElementById('vault-display').textContent = '0'; }
+    function cEval() {
+      if (app.calc === '1337') { cClear(); openVault(false); return; }
+      if (app.calc === '0000') { cClear(); openVault(true); return; }
+      try { app.calc = String(Function('"use strict";return (' + app.calc + ')')()); document.getElementById('vault-display').textContent = app.calc; } catch { cClear(); }
+    }
+    function openVault(decoy) {
+      resetVaultInput();
+      document.getElementById('vault-gate').classList.add('hidden');
+      document.getElementById('vault-unlocked').classList.remove('hidden');
+      document.getElementById('vault-heading').textContent = decoy ? 'Decoy Vault (Empty)' : 'AES-256 Vault';
+      document.getElementById('vault-items-container').innerHTML = decoy
+        ? `<div class="p-6 text-center text-xs txt-tertiary">Empty</div>`
+        : `<div class="px-4 py-3.5 flex justify-between text-xs"><span>🔐 Tailscale_Recovery_Keys.txt</span><span class="font-mono txt-tertiary">2 KB</span></div>
+           <div class="px-4 py-3.5 flex justify-between text-xs"><span>🔐 TrueNAS_Root_SSH.pem</span><span class="font-mono txt-tertiary">4 KB</span></div>`;
+    }
+    function lockVault() {
+      document.getElementById('vault-unlocked').classList.add('hidden');
+      document.getElementById('vault-gate').classList.remove('hidden');
+    }
+
+    // --- Minimal Pill Toast ---
+    function showToast(msg) {
+      const stack = document.getElementById('toast-stack');
+      const el = document.createElement('div');
+      el.className = 'apple-glass-elevated px-4 py-2 rounded-full text-xs font-medium shadow-lg transition-opacity duration-300';
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2000);
+    }
+  </script>
+</body>
+</html>
